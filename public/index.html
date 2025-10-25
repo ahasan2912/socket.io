@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100">
+    <!-- Navbar -->
+    <nav class="bg-blue-600 p-4 text-white flex justify-between items-center">
+        <h1 class="text-xl font-bold">ChatApp</h1>
+        <div class="relative">
+            <button id="notifyBtn" class="bg-blue-500 px-3 py-1 rounded hover:bg-blue-400 flex items-center">
+                Notifications
+                <span id="badge" class="ml-2 bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Notification Panel -->
+    <div id="notifications" class="hidden fixed top-16 right-4 bg-white shadow-lg rounded p-4 w-64 max-h-64 overflow-y-auto">
+        <h2 class="font-bold mb-2">Notifications</h2>
+        <ul id="notifyList" class="text-gray-700">
+            <!-- Notification items appear here -->
+        </ul>
+    </div>
+
+    <!-- Chat Section -->
+    <div class="max-w-2xl mx-auto mt-6 bg-white rounded shadow p-4 flex flex-col h-[70vh]">
+        <div id="messages" class="flex-1 overflow-y-auto mb-4 border p-2 rounded bg-gray-50"></div>
+
+        <div class="flex">
+            <input type="text" id="message" placeholder="Type your message..."
+                class="flex-grow border rounded p-2 mr-2 focus:outline-blue-500" />
+            <button id="sendBtn" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-500">
+                Send
+            </button>
+        </div>
+    </div>
+
+    <!-- Socket.IO -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        const sendBtn = document.getElementById('sendBtn');
+        const messageInput = document.getElementById('message');
+        const allMessages = document.getElementById('messages');
+
+        const notifyBtn = document.getElementById('notifyBtn');
+        const notifications = document.getElementById('notifications');
+        const notifyList = document.getElementById('notifyList');
+        const badge = document.getElementById('badge');
+
+        let unreadCount = 0;
+
+        // Toggle notification panel
+        notifyBtn.addEventListener('click', () => {
+            notifications.classList.toggle('hidden');
+            // Reset badge when panel is opened
+            if (!notifications.classList.contains('hidden')) {
+                unreadCount = 0;
+                badge.innerText = unreadCount;
+            }
+        });
+
+        // Receive messages from server
+        socket.on('message', (message) => {
+            // Add to chat
+            const p = document.createElement("p");
+            p.innerText = message;
+            p.className = "p-1 mb-1 bg-blue-100 rounded";
+            allMessages.appendChild(p);
+            allMessages.scrollTop = allMessages.scrollHeight;
+
+            // Add notification
+            const li = document.createElement("li");
+            li.innerText = message;
+            li.className = "mb-1 border-b pb-1";
+            notifyList.appendChild(li);
+
+            // Update badge count if notification panel is hidden
+            if (notifications.classList.contains('hidden')) {
+                unreadCount++;
+                badge.innerText = unreadCount;
+            }
+        });
+
+        // Send message
+        sendBtn.addEventListener('click', () => {
+            const message = messageInput.value;
+            if (!message) return;
+            socket.emit('user-message', message);
+            messageInput.value = "";
+        });
+
+        // Enter key send
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === "Enter") sendBtn.click();
+        });
+    </script>
+</body>
+
+</html>
+
